@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --brand-gradient: linear-gradient(135deg, #59171B 0%, #9B3534 100%);
+    --brand-gradient-hover: linear-gradient(135deg, #471115 0%, #832928 100%);
+    --brand-surface-gradient: linear-gradient(180deg, rgba(155, 53, 52, 0.08) 0%, rgba(89, 23, 27, 0.03) 55%, rgba(250, 247, 245, 0) 100%);
+    --font-display: 'Cormorant Garamond', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: #1C1213;
+    background-color: #FAF7F5;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-sans {
+  font-family: var(--font-sans);
+}
+
+.bg-brand-gradient {
+  background: linear-gradient(135deg, #59171B 0%, #9B3534 100%);
+}
+
+.bg-brand-gradient-hover:hover {
+  background: linear-gradient(135deg, #471115 0%, #832928 100%);
+}
+
+.text-brand-gradient {
+  background: linear-gradient(135deg, #59171B 0%, #9B3534 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.border-brand-subtle {
+  border-color: rgba(89, 23, 27, 0.14);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 4.5s ease-in-out infinite;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Invitation Card Maker — Custom Event & Wedding Video Invites",
+  "description": "Create unforgettable wedding, engagement, birthday, and ceremony invitation videos online in minutes. Personalize royal templates with your photos, music, and text.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
