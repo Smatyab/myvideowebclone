@@ -1,0 +1,10 @@
+export { BhimIcon } from "./BhimIcon";
+export { CreditScoreIcon } from "./CreditScoreIcon";
+export { GPayIcon } from "./GPayIcon";
+export { PaytmIcon } from "./PaytmIcon";
+export { PhonePeIcon } from "./PhonePeIcon";
+export { QRCode } from "./QRCode";
+export { ShieldCheckIcon } from "./ShieldCheckIcon";
+export { VerifiedIcon } from "./VerifiedIcon";
+export {PhonePeSIcon} from "./PhonePeSIcon";
+export { AnyUpiIcon} from "./AnyUpiIcon";

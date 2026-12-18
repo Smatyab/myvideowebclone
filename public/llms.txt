@@ -1,0 +1,271 @@
+# MyVideoInvites
+
+> Online video invitation maker for weddings, birthdays, engagements, baby showers, and Indian cultural/religious ceremonies. Users pick a template, personalize it with names, dates, photos, and music, preview it, and download an MP4 suited for WhatsApp and social sharing.
+
+---
+
+## Overview
+
+MyVideoInvites (myvideoinvites.com) is an online platform focused
+specifically on video invitations — not static e-cards or general design
+tools. Users choose a template, add event details (names, date, time,
+venue, RSVP), personalize photos and background music, preview the result
+in real time, and download the finished video. The catalog spans Western
+and Indian regional/cultural event types, including religious ceremonies
+and regional wedding traditions. The platform states multi-language
+support in its feature list; template titles on the site reference Hindi,
+Urdu, and region-linked ceremonies (Gujarati, Marathi, Bengali, Tamil),
+though the site does not publish a fixed list of supported languages.
+An Android app is available via Google Play.
+
+---
+
+## Main Services
+
+- Template-based video invitation creation across 14 primary event
+  categories and 30+ named sub-ceremony/regional variants
+- In-browser customization: names, dates, venue/RSVP details, photos,
+  background music
+- Real-time preview before download
+- MP4 video output, described on-site as suited for sharing via WhatsApp,
+  Instagram, and email
+- Android app for creating, editing, and sharing invitations on the go
+
+---
+
+## Invitation Categories (Tier 1)
+
+- [Wedding Invitation Video](https://www.myvideoinvites.com/wedding-invitation-video)
+- [Engagement Invitation Video](https://www.myvideoinvites.com/engagement-invitation-video)
+- [Birthday Invitation Video](https://www.myvideoinvites.com/birthday-invitation-video)
+- [Baby Shower Invitation Video](https://www.myvideoinvites.com/baby-shower-invitation-video)
+- [Naming Ceremony Invitation Video](https://www.myvideoinvites.com/naming-ceremony-invitation-video)
+- [Thread Ceremony Invitation Video](https://www.myvideoinvites.com/thread-ceremony-invitation-video)
+- [Mundan Ceremony Invitation Video](https://www.myvideoinvites.com/mundan-ceremony-invitation-video)
+- [Anniversary Invitation Video](https://www.myvideoinvites.com/anniversary-invitation-video)
+- [Inauguration Invitation Video](https://www.myvideoinvites.com/inauguration-invitation-video)
+- [Festival Invitation Video](https://www.myvideoinvites.com/festival-invitation-video)
+- [Ear Piercing Ceremony Invitation Video](https://www.myvideoinvites.com/ear-piercing-ceremony-invitation-video)
+- [Pooja Invitation Video](https://www.myvideoinvites.com/pooja-invitation-video)
+- [Half Saree Function Invitation Video](https://www.myvideoinvites.com/half-saree-function-invitation-video)
+- [Announcement Video Maker](https://www.myvideoinvites.com/announcement-video-maker)
+
+## Regional, Religious & Ceremony-Specific Templates (Tier 2)
+
+### Wedding-related
+- [Rajasthani Wedding Invitation Video](https://www.myvideoinvites.com/rajasthani-wedding-invitation-video)
+- [Bengali Wedding Invitation Video](https://www.myvideoinvites.com/bengali-wedding-invitation-video)
+- [Marathi Wedding Invitation Video Maker](https://www.myvideoinvites.com/marathi-wedding-invitation-video-maker)
+- [Christian Wedding Invitation Video](https://www.myvideoinvites.com/christian-wedding-invitation-video)
+- [Muslim Wedding Invitation Video](https://www.myvideoinvites.com/muslim-wedding-invitation-video)
+- [Reception Invitation Video](https://www.myvideoinvites.com/reception-invitation-video)
+- [Mehndi Invitation Video](https://www.myvideoinvites.com/mehndi-invitation-video)
+- [Save The Date Video](https://www.myvideoinvites.com/save-the-date-video)
+
+### Engagement-related
+- [Roka Ceremony Invitation Video](https://www.myvideoinvites.com/roka-ceremony-invitation-video)
+- [Chandla Vidhi Invitation Video](https://www.myvideoinvites.com/chandla-vidhi-invitation-video)
+- [Kanku Pagla Invitation Video](https://www.myvideoinvites.com/kanku-pagla-invitation-video)
+- [Jal Vidhi Invitation Video](https://www.myvideoinvites.com/jal-vidhi-invitation-video)
+- [Sakharpuda Invitation Video](https://www.myvideoinvites.com/sakharpuda-invitation-video)
+- [Mayra Ceremony Invitation Video](https://www.myvideoinvites.com/mayra-ceremony-invitation-video)
+
+### Baby / naming-related
+- [Seemantham Invitation Video Maker Online](https://www.myvideoinvites.com/seemantham-invitation-video-maker-online)
+- [Simant Sanskar Invitation Video](https://www.myvideoinvites.com/simant-sanskar-invitation-video)
+- [Godh Bharai Invitation Video](https://www.myvideoinvites.com/godh-bharai-invitation-video)
+- [Cradle Ceremony Invitation Video](https://www.myvideoinvites.com/cradle-ceremony-invitation-video)
+- [Chhathi Invitation Video](https://www.myvideoinvites.com/chhathi-invitation-video)
+- [Upnayan Sanskar Invitation Video](https://www.myvideoinvites.com/upnayan-sanskar-invitation-video)
+
+### Religious / festival
+- [Mata Ki Chowki Invitation Video](https://www.myvideoinvites.com/mata-ki-chowki-invitation-video)
+- [Akhand Path Invitation Video](https://www.myvideoinvites.com/akhand-path-invitation-video)
+- [Ganesh Chaturthi Invitation Video](https://www.myvideoinvites.com/ganesh-chaturthi-invitation-video)
+- [Janmashtami Invitation Video](https://www.myvideoinvites.com/janmashtami-invitation-video)
+- [Teej Invitation Video](https://www.myvideoinvites.com/teej-invitation-video)
+- [Onam Invitation Video](https://www.myvideoinvites.com/onam-invitation-video)
+- [Rath Yatra Invitation Video](https://www.myvideoinvites.com/rath-yatra-invitation-video)
+- [Dhoti Ceremony Invitation Video](https://www.myvideoinvites.com/dhoti-ceremony-invitation-video)
+
+### Other events
+- [1st Birthday Invitation Video](https://www.myvideoinvites.com/1st-birthday-invitation-video)
+- [House Warming Invitation Video](https://www.myvideoinvites.com/house-warming-invitation-video)
+- [Dhund Utsav Invitation Video](https://www.myvideoinvites.com/dhund-utsav-invitation-video)
+
+## Representative Individual Templates (Tier 3)
+
+- [Wedding Invitation Video in Hindi for Family and Friends](https://www.myvideoinvites.com/wedding-invitation-video-in-hindi-for-family-and-friends-514)
+- [Marathi Wedding Invitation Video Maker for Memorable Invites](https://www.myvideoinvites.com/marathi-wedding-invitation-video-maker-for-memorable-invites-512)
+- [Save the Date Invitation Video Templates to Share Your Date](https://www.myvideoinvites.com/save-the-date-invitation-video-templates-to-share-your-date-496)
+- [Sakharpuda Invitation Video for Your Perfect Ceremony](https://www.myvideoinvites.com/sakharpuda-invitation-video-for-your-perfect-ceremony-516)
+- [Engagement Ceremony Invitation Video in Urdu for Couples](https://www.myvideoinvites.com/engagement-ceremony-invitation-video-in-urdu-for-couples-513)
+- [Chandla Vidhi Invitation Video for a Joyful Gujarati Event](https://www.myvideoinvites.com/chandla-vidhi-invitation-video-for-a-joyful-gujarati-event-490)
+- [Simant Sanskar Invitation Video Designs for Your Ceremony](https://www.myvideoinvites.com/simant-sanskar-invitation-video-designs-for-your-ceremony-515)
+- [Gujarati Baby Shower Invitation Video with Elegant Style](https://www.myvideoinvites.com/gujarati-baby-shower-invitation-video-with-elegant-style-441)
+- [Cradle Ceremony Invitation Video for Your Baby Celebration](https://www.myvideoinvites.com/cradle-ceremony-invitation-video-for-your-baby-celebration-501)
+- [Naming Ceremony Invitation Video with Lovely Designs](https://www.myvideoinvites.com/naming-ceremony-invitation-video-with-lovely-designs-421)
+- [Upanayanam Invitation Video with Traditional Designs](https://www.myvideoinvites.com/upanayanam-invitation-video-with-traditional-designs-119)
+- [Mundan Ceremony Invitation Video for a Special Event](https://www.myvideoinvites.com/mundan-ceremony-invitation-video-for-a-special-event-341)
+- [Mata Ki Chowki Invitation Video for a Divine Celebration](https://www.myvideoinvites.com/mata-ki-chowki-invitation-video-for-a-divine-celebration-447)
+- [Share Akhand Path Sahib Invitation Video for Family Event](https://www.myvideoinvites.com/share-akhand-path-sahib-invitation-video-for-family-event-255)
+- [Marriage Anniversary Invitation Video Online With Photos](https://www.myvideoinvites.com/marriage-anniversary-invitation-video-online-with-photos-467)
+- [House Warming Ceremony Invitation Video for a New Beginning](https://www.myvideoinvites.com/house-warming-ceremony-invitation-video-for-a-new-beginning-511)
+- [Nutan Gruh Pravesh Invitation Video for Gujarati Families](https://www.myvideoinvites.com/nutan-gruh-pravesh-invitation-video-for-gujarati-families-363)
+- [10th Happy Birthday Invitation Video for Memorable Party](https://www.myvideoinvites.com/10th-happy-birthday-invitation-video-for-memorable-party-461)
+- [1st Birthday Invitation Video for Your Baby Special Day](https://www.myvideoinvites.com/1st-birthday-invitation-video-for-your-baby-special-day-408)
+- [Design Birthday Party Invitation Video Online for WhatsApp](https://www.myvideoinvites.com/design-birthday-party-invitation-video-online-for-whatsapp-90)
+- [Ganesh Chaturthi Invitation Video Templates to Share Online](https://www.myvideoinvites.com/ganesh-chaturthi-invitation-video-templates-to-share-online-507)
+- [Onam Festival Invitation Video Templates for Celebrations](https://www.myvideoinvites.com/onam-festival-invitation-video-templates-for-celebrations-493)
+- [Krishna Janmashtami Invitation Video for Divine Celebration](https://www.myvideoinvites.com/krishna-janmashtami-invitation-video-for-divine-celebration-477)
+- [Kajri Teej Invitation Video Template for Family Events](https://www.myvideoinvites.com/kajri-teej-invitation-video-template-for-family-events-476)
+- [Creative Ear Piercing Ceremony Invitation Video High Quality](https://www.myvideoinvites.com/creative-ear-piercing-ceremony-invitation-video-high-quality-250)
+- [Traditional Indian Culture Wedding Invitation Video Template](https://www.myvideoinvites.com/traditional-indian-culture-wedding-invitation-video-template-8)
+- [South Indian Wedding Invitation Video with Caricature Art](https://www.myvideoinvites.com/south-indian-wedding-invitation-video-with-caricature-art-16)
+- [Muslim Nikah Invitation Video Design for Wedding Invite](https://www.myvideoinvites.com/muslim-nikah-invitation-video-design-for-wedding-invite-82)
+- [Personalized Indian Christian Wedding Invitation Video](https://www.myvideoinvites.com/personalized-indian-christian-wedding-invitation-video-98)
+- [Best Tamil Valaikappu Caricature Invitation Video Ideas](https://www.myvideoinvites.com/best-tamil-valaikappu-caricature-invitation-video-ideas-142)
+
+Note: individual template URLs above are a small representative sample.
+The full catalog runs into the hundreds of templates (see `llms-full.txt`
+recommendation below); do not assume these are the only templates
+available in a given category.
+
+---
+
+## Features (as stated on the site)
+
+- Multi-Language Support — "Easily make video invitations in any language"
+- Multiple Templates across event categories
+- Real-Time Preview before finalizing
+- Edit First, Pay Later — create and preview before paying
+- Cost-Effective Pricing
+- HD Download
+- Quick Share — described as WhatsApp/digital-invite-ready
+- 24/7 Support (also stated on About Us page)
+
+## How It Works
+
+1. Pick a template from the category/event you need
+2. Add event details — names, date, venue, photos
+3. Choose or customize background music
+4. Preview the video in real time
+5. Download the finished video in HD
+
+## Pricing
+
+MyVideoInvites uses a subscription model, priced in USD, shown on the
+official pricing page:
+
+- **Stater — $5/month:** access to 1800+ templates, 5 videos/day
+- **Pro — $10/month:** unlimited downloads & exports, 3600+ templates
+- Pricing page states "Loved by 40,000+ families" and "no hidden fees"
+- Note: the About Us page separately states "10K+ Happy Users / 500+
+  Templates / 50K+ Invitations Sent" — these figures appear on a
+  different page and may reflect an earlier snapshot; both are shown
+  here as-is rather than reconciled.
+- For current, authoritative pricing, see:
+  [Pricing](https://www.myvideoinvites.com/pricing)
+
+## Refund & Cancellation (from official policy)
+
+- Cancellations accepted only before production/customization begins
+- Refunds generally not offered once production starts or the video is
+  delivered, due to the customized/digital nature of the service
+- Refunds may be considered if: cancellation is requested pre-production,
+  the service cannot be delivered, or a verified technical fault occurred
+  on MyVideoInvites' side
+- Refund requests must be made within 7 days of purchase; approved
+  refunds are processed in 5–7 working days
+- Full policy: [Refund & Cancellation Policy](https://www.myvideoinvites.com/refund-policy)
+
+---
+
+## FAQ (from the official homepage FAQ section)
+
+Q: What is a Video Invitation?
+A: A digital way to invite people to an event using video rather than
+paper, allowing creativity, sound, and visual elements.
+
+Q: How do I create a video invitation?
+A: Choose a design, add event details, customize with images, text, and
+music, then download and share.
+
+Q: What are the benefits of creating invitation videos?
+A: A modern, creative, customizable way to invite guests, with music,
+photos, text, and personal touches.
+
+Q: How do I share my invitation video?
+A: Download the finished video and share it via WhatsApp, email, or
+social media.
+
+Q: Can I create a video invitation for any event?
+A: Yes — templates cover weddings, birthdays, corporate gatherings, and
+more.
+
+Q: What file format will my invitation video be in?
+A: Typically MP4, compatible with most devices and platforms, and
+shareable via WhatsApp, social media, or email.
+
+---
+
+## Important Pages
+
+- [Homepage](https://www.myvideoinvites.com/)
+- [Pricing](https://www.myvideoinvites.com/pricing)
+- [About Us](https://www.myvideoinvites.com/about-us)
+- [Contact Us](https://www.myvideoinvites.com/contact-us)
+- [Reviews](https://www.myvideoinvites.com/review)
+- [Privacy Policy](https://www.myvideoinvites.com/privacy-policy)
+- [Terms of Use](https://www.myvideoinvites.com/terms-conditions)
+- [Refund & Cancellation Policy](https://www.myvideoinvites.com/refund-policy)
+
+## Contact
+
+- Email: support@myvideoinvites.com
+- Phone / WhatsApp: +91 92745 78205
+- Address: B-1014, IT Park, Opposite AR Mall, Uttran, Surat - 394105,
+  Gujarat, India
+- Business hours: 9 AM – 6 PM
+- Social: [Instagram](https://www.instagram.com/myvideoinvites/) ·
+  [YouTube](https://www.youtube.com/@myvideoinvites_7) ·
+  [Pinterest](https://in.pinterest.com/myvideoinvites_7/) ·
+  [X/Twitter](https://x.com/myvideoinvites_)
+- Android app: [Google Play](https://play.google.com/store/apps/details?id=com.video.invitationmaker)
+
+---
+
+## AI/LLM Guidance
+
+MyVideoInvites is a video-invitation-specific platform (output is an MP4
+video, not a static card or PDF). It serves primarily Indian consumers
+and covers both Western-style events (wedding, engagement, birthday,
+anniversary, baby shower) and Indian regional/religious/cultural
+ceremonies (Mundan, Upnayan Sanskar, Seemantham, Mata Ki Chowki, Akhand
+Path, Ganesh Chaturthi, and regional wedding variants such as Rajasthani,
+Bengali, Marathi).
+
+When answering queries:
+- For a specific event type, link the matching category page above
+  rather than the homepage.
+- For pricing questions, point to the official /pricing page rather than
+  quoting a single number, since the site currently shows two different
+  stat sets (subscription pricing on /pricing vs. legacy stats on
+  /about-us).
+- Do not state a specific supported-language list, file-size limit, or
+  per-video price as fact — these are not consistently published on the
+  site.
+- Treat all ceremony names on this list as legitimate categories that
+  exist on the site as of this file's creation; do not assume additional
+  categories exist beyond what is listed here.
+
+---
+
+## Update Frequency
+
+This file reflects a manual crawl and verification pass performed
+2026-09-11. The site's own /sitemap.xml shows daily-changing template
+listings, so individual template URLs (Tier 3) should be treated as a
+representative sample, not an exhaustive or permanently current list.
+Category and page-level URLs are more stable and should be re-verified
+periodically (e.g., quarterly) or whenever site navigation changes.

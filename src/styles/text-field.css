@@ -1,0 +1,85 @@
+/* .input-group {
+    position: relative;
+}
+
+.input-group input {
+    outline: none;
+    border: 2px solid #dadce0;
+    border-radius: 5px;
+}
+
+.input-group input:valid + label {
+    top: 0;
+    padding: 0 3px;
+    font-size: 14px;
+    color: #8d8d8d;
+    transition: 0.3s all;
+}
+
+.input-group input:focus {
+    border: 2px solid royalblue;
+}
+
+.input-group label {
+    color: #8d8d8d;
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    background: #ffffff;
+    transform: translateY(-50%);
+    transition: 0.3s all;
+    pointer-events: none;
+}
+
+.input-group input:focus + label {
+    top: 0;
+    padding: 0 3px;
+    font-size: 14px;
+    color: royalblue;
+    transition: 0.3s all;
+} */
+
+.input-group {
+    position: relative;
+}
+
+.input-group input {
+    width: 100%;
+    padding: 14px;
+    font-size: 16px;
+    border: 2px solid #ccc;
+    border-radius: 10px;
+    outline: none;
+}
+
+.input-group label {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8d8d8d;
+    font-size: 16px;
+    pointer-events: none;
+    background: #ffffff;
+    padding: 0 4px;
+    transition: all 0.2s ease;
+}   
+
+.input-group input:focus+label,
+.input-group input:not(:placeholder-shown)+label {
+    top: 0;
+    transform: translateY(-50%);
+    font-size: 12px;
+    color: #2563eb;
+}
+
+.input-group input:-webkit-autofill+label {
+    top: 0;
+    transform: translateY(-50%);
+    font-size: 12px;
+    color: #2563eb;
+}
+
+.input-group input:focus {
+    border: 2px solid royalblue;
+}

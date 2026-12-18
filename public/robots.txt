@@ -1,0 +1,38 @@
+User-agent: *
+Allow: /favicon.png
+Allow: /llms.txt
+Disallow: /login
+Disallow: /signup
+Disallow: /your-account
+Disallow: /drafts
+Disallow: /p/
+Disallow: /about-us
+Disallow: /privacy-policy
+Disallow: /refund-policy
+Disallow: /terms-conditions
+Disallow: /html-sitemap/
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: GoogleOther
+Allow: /
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+Sitemap: https://www.myvideoinvites.com/sitemap.xml
+# llms.txt available at:
+# https://www.myvideoinvites.com/llms.txt
