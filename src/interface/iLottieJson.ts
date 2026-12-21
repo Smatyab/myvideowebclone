@@ -73,12 +73,16 @@ export interface EditableLayer {
   originalValue: string;
   refId?: string;
   templateKey?: string;
-  groupingId?: string;
   lottieFontName?: string;
   templateFontFile?: string;
   imageCoverShape?: "ellipse" | "rect";
   layerSize?: { w: number; h: number };
-  pageKey?: string;
-  pageLabel?: string;
-  sequenceNumber?: number;
+}
+
+export interface LottiePlaybackStats {
+  fps: number;
+  targetFps: number;
+  currentFrame: number;
+  totalFrames: number;
+  isPlaying: boolean;
 }

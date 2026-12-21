@@ -28,6 +28,7 @@ export default function ExporterPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [template, setTemplate] = useState<any>(null);
+  const [draftData, setDraftData] = useState<any>(null);
   const [previewData, setPreviewData] = useState<any>(null);
   const [zipAudioUrl, setZipAudioUrl] = useState<string | null>(null);
 
@@ -73,6 +74,9 @@ export default function ExporterPage() {
         }
 
         const draft = typeof content === "string" ? JSON.parse(content) : content;
+        if (isMounted) {
+          setDraftData(draft);
+        }
 
         // 2. Fetch template details
         const slug = draft.stringId || draft.string_id;
@@ -173,7 +177,9 @@ export default function ExporterPage() {
 
     try {
       let audioToUse: File | null = null;
-      if (zipAudioUrl) {
+      if (draftData?.audio) {
+        audioToUse = await urlToFile(draftData.audio, "custom_audio.mp3");
+      } else if (zipAudioUrl) {
         audioToUse = await urlToFile(zipAudioUrl);
       }
 

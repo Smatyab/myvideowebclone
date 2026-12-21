@@ -1,3 +1,30 @@
+export function isKapFont(fontName?: string | null): boolean {
+    if (!fontName) return false;
+    return fontName.toLowerCase().includes("kap");
+}
+
+export const KAP_PUNCTUATION_MAP: Record<string, string> = {
+    ".": "P",
+    ",": "4",
+    "/": "í",
+    ";": "î",
+    "-": "<",
+    ":": "o",
+    "?": "m",
+    "(": "s",
+    ")": "f",
+    "[": "s",
+    "]": "f",
+    "\\": "í",
+    "!": "ò",
+    "+": "ì",
+    "=": "ê",
+    "*": "ñ",
+    "|": "F",
+    "'": "ï",
+    '"': "ïï",
+};
+
 const gujaratiToKapMap: { [key: string]: string } = {
     'અ': 'V',
     'આ': 'VF',

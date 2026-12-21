@@ -31,7 +31,7 @@ export interface IProductPageData {
     category_hierarchy?: ICategoryHierarchy;
     filter_link?: string;
     noIndex?: boolean;
-
+    display_frame_rate_meter?: boolean;
 }
 
 
@@ -71,7 +71,7 @@ export interface IVideoTemplate {
     video_url: string;
     editable_image: IEditableImage[];
     change_text: number;
-    editable_text: EditableTextData;
+    editable_text: IEditableText[];
     change_music: number;
     width: number;
     height: number;
@@ -102,32 +102,6 @@ export interface IEditableText {
     title: string;
     value: string;
     font_family: string;
-}
-
-export interface IEditableTextV2Item extends IEditableText {
-    sequence_number: number;
-    grouping?: boolean;
-    use_group?: boolean;
-    groping_id?: string;
-    grouping_id?: string;
-}
-
-export interface IEditableTextV2 {
-    version: number;
-    pages?: Record<string, IEditableTextV2Item[]>;
-    [pageKey: string]:
-        | number
-        | IEditableTextV2Item[]
-        | Record<string, IEditableTextV2Item[]>
-        | undefined;
-}
-
-export type EditableTextData = IEditableText[] | IEditableTextV2;
-
-export interface IEditableTextPage {
-    pageKey: string;
-    pageLabel: string;
-    items: IEditableTextV2Item[];
 }
 
 export interface IPayment {

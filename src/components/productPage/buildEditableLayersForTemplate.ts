@@ -1,15 +1,6 @@
 import { extractEditableLayers } from "@/interface/lottieService";
 import type { EditableLayer, LottieJSON } from "@/interface/iLottieJson";
-import type {
-  IEditableText,
-  IEditableTextV2Item,
-  IVideoTemplate,
-} from "@/interface/iIVideoTemplate";
-import {
-  flattenEditableText,
-  getEditableTextPages,
-  isEditableTextV2,
-} from "@/utils/editableText";
+import type { IVideoTemplate } from "@/interface/iIVideoTemplate";
 import { isTemplateEditorFontResolvable } from "@/utils/templateEditorFonts";
 
 function editableImageUsesRectCaricatureSlot(
@@ -89,22 +80,7 @@ export function buildEditableLayersForTemplate(
   templateData: IVideoTemplate,
 ): EditableLayer[] {
   const extracted = extractEditableLayers(sourceData);
-  const isV2 = isEditableTextV2(templateData.editable_text);
-  const textEntries: Array<{
-    item: IEditableText | IEditableTextV2Item;
-    pageKey?: string;
-    pageLabel?: string;
-    sequenceNumber?: number;
-  }> = isV2
-    ? getEditableTextPages(templateData.editable_text).flatMap((page) =>
-        page.items.map((item) => ({
-          item,
-          pageKey: page.pageKey,
-          pageLabel: page.pageLabel,
-          sequenceNumber: item.sequence_number,
-        })),
-      )
-    : flattenEditableText(templateData.editable_text).map((item) => ({ item }));
+  const editableText = templateData.editable_text ?? [];
 
   const normImgId = (id: string): string =>
     id.match(/(\d+)$/)?.[1] ?? id.toLowerCase();
@@ -129,54 +105,32 @@ export function buildEditableLayersForTemplate(
 
   const usedIds = new Set<string>();
   const normTitle = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
-  const getItemGroupingId = (
-    item: IEditableText | IEditableTextV2Item,
-  ): string | undefined => {
-    const raw =
-      "groping_id" in item || "grouping_id" in item
-        ? (item.groping_id ?? item.grouping_id ?? "").trim()
-        : "";
-    return raw || undefined;
-  };
-  const groupDefaultValueByKey = new Map<string, string>();
-  for (const { item } of textEntries) {
-    const key = (item.key ?? "").trim();
-    if (key && item.value && !groupDefaultValueByKey.has(key)) {
-      groupDefaultValueByKey.set(key, item.value);
-    }
-  }
 
   const texts: EditableLayer[] = [];
-  for (const { item, pageKey, pageLabel, sequenceNumber } of textEntries) {
-    const itemKey = (item.key ?? "").trim();
-    const groupingId = getItemGroupingId(item);
-    const candidates = isV2
-      ? extracted.filter((l) => l.type === "text")
-      : extracted.filter((l) => l.type === "text" && !usedIds.has(l.id));
+  for (const item of editableText) {
+    const candidates = extracted.filter(
+      (l) => l.type === "text" && !usedIds.has(l.id),
+    );
 
     const matches = candidates.filter(
       (l) =>
-        (itemKey && l.templateKey === itemKey) ||
+        l.templateKey === item.key ||
         (!l.templateKey && normTitle(l.name ?? "") === normTitle(item.title)),
     );
+
+
 
     if (matches.length > 0) {
       matches.forEach((layer) => {
         usedIds.add(layer.id);
-        const rawValue =
-          item.value ||
-          (groupingId ? groupDefaultValueByKey.get(groupingId) : undefined) ||
-          layer.value;
+        const normalizedVal = normalizeLottieText(item.value || layer.value);
         texts.push({
           ...layer,
-          templateKey: itemKey || layer.templateKey,
+          templateKey: item.key,
           name: item.title || layer.name || "",
-          value: normalizeLottieText(rawValue),
+          value: normalizedVal,
+          originalValue: normalizedVal,
           templateFontFile: editorFontSpecForTextLayer(item, layer),
-          ...(groupingId ? { groupingId } : {}),
-          ...(pageKey ? { pageKey } : {}),
-          ...(pageLabel ? { pageLabel } : {}),
-          ...(sequenceNumber !== undefined ? { sequenceNumber } : {}),
         });
       });
     }
@@ -192,21 +146,16 @@ export function buildEditableLayersForTemplate(
     if (!layer.value || !layer.value.trim()) continue;
 
     let next: EditableLayer = layer;
-    if (layer.templateKey && textEntries.length) {
-      const apiEntry = textEntries.find((t) => t.item.key === layer.templateKey);
-      if (apiEntry) {
-        const groupingId = getItemGroupingId(apiEntry.item);
+    if (layer.templateKey && editableText.length) {
+      const apiItem = editableText.find((t) => t.key === layer.templateKey);
+      if (apiItem) {
+        const normalizedVal = normalizeLottieText(apiItem.value);
         next = {
           ...layer,
-          name: apiEntry.item.title || layer.name || "",
-          value: normalizeLottieText(apiEntry.item.value),
-          templateFontFile: editorFontSpecForTextLayer(apiEntry.item, layer),
-          ...(groupingId ? { groupingId } : {}),
-          ...(apiEntry.pageKey ? { pageKey: apiEntry.pageKey } : {}),
-          ...(apiEntry.pageLabel ? { pageLabel: apiEntry.pageLabel } : {}),
-          ...(apiEntry.sequenceNumber !== undefined
-            ? { sequenceNumber: apiEntry.sequenceNumber }
-            : {}),
+          name: apiItem.title || layer.name || "",
+          value: normalizedVal,
+          originalValue: normalizedVal,
+          templateFontFile: editorFontSpecForTextLayer(apiItem, layer),
         };
       }
     }

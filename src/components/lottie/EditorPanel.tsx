@@ -6,9 +6,7 @@ import {
   Upload,
   Heart,
   SquarePen,
-  WandSparkles,
-  ChevronLeft,
-  ChevronRight,
+  WandSparkles
 } from "lucide-react";
 import { EditableLayer, ZipEntry } from "@/interface/iLottieJson";
 import { ALink, Box, Button, Span, Typography, Ul, Li, Input } from "@/components/ui-elements/index";
@@ -18,9 +16,28 @@ import {
   ensureTemplateEditorFontLoaded,
   textareaFontStyle,
 } from "@/utils/templateEditorFonts";
-import { isKrutiDevFont, convertUnicodeToKrutiDev } from "@/utils/unicodeToKrutiDev";
-import { hasGujaratiUnicode } from "@/utils/gujToKap";
-import { uniToKap } from "@/utils/uni-to-kap";
+import {
+  convertToDevanagari,
+  getEffectiveFontSpec,
+  getLanguageCode,
+  hasDevanagariUnicode,
+  hasGujaratiUnicode,
+  isDevanagariNewFont,
+  isLegacyDevanagariFont,
+  isRegionalLayer,
+  mapSpecialCharForFont,
+  reorderSuggestionsForPhoneticAccuracy,
+  withNativeNumeralSuggestions,
+} from "@/utils/translatorHelper";
+import {
+  convertUnicodeToKrutiDev,
+  isKrutiDevFont,
+  toLegacyFontSafeLatin,
+} from "@/utils/unicodeToKrutiDev";
+import {
+  isKapFont,
+  uniToKap,
+} from "@/utils/uni-to-kap";
 import ImageCropModal from "@/components/lottie/ImageCropModal";
 import type { ImageCropModalVariant } from "@/components/lottie/ImageCropModal";
 import { getCaretCoordinates, Coordinates } from "@/utils/caret";
@@ -58,9 +75,20 @@ const getSmartPlaceholder = (
   name: string | null | undefined,
   langCode?: string
 ): string => {
+  const isDevanagariLang =
+    langCode === "hi" || langCode === "mr" || langCode === "sa" || langCode === "ne";
+
   if (!name) {
     if (langCode === "gu") return "અહીં લખો...";
-    if (langCode === "hi" || langCode === "mr") return "यहाँ लिखें...";
+    if (isDevanagariLang) return "यहाँ लिखें...";
+    if (langCode === "ur") return "یہاں لکھیں...";
+    if (langCode === "ta") return "இங்கே தட்டச்சு செய்க...";
+    if (langCode === "te") return "ఇక్కడ టైప్ చేయండి...";
+    if (langCode === "kn") return "ಇಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ...";
+    if (langCode === "ml") return "ഇവിടെ ടൈപ്പ് ചെയ്യുക...";
+    if (langCode === "pa") return "ਇੱਥੇ ਲਿਖੋ...";
+    if (langCode === "bn" || langCode === "as") return "এখানে লিখুন...";
+    if (langCode === "or") return "ଏଠାରେ ଲେଖନ୍ତୁ...";
     return "Type here...";
   }
   const lower = name.toLowerCase();
@@ -84,7 +112,7 @@ const getSmartPlaceholder = (
     return "અહીં લખો...";
   }
 
-  if (langCode === "hi" || langCode === "mr") {
+  if (isDevanagariLang) {
     if (lower.includes("bride")) return "जैसे: पूजा";
     if (lower.includes("groom")) return "जैसे: राहुल";
     if (lower.includes("date")) return "जैसे: १२ दिसंबर २०२६";
@@ -101,6 +129,15 @@ const getSmartPlaceholder = (
     if (lower.includes("name")) return "जैसे: नाम लिखें";
     return "यहाँ लिखें...";
   }
+
+  if (langCode === "ur") return "یہاں لکھیں...";
+  if (langCode === "ta") return "இங்கே தட்டச்சு செய்க...";
+  if (langCode === "te") return "ఇక్కడ టైప్ చేయండి...";
+  if (langCode === "kn") return "ಇಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ...";
+  if (langCode === "ml") return "ഇവിടെ ടൈപ്പ് ചെയ്യുക...";
+  if (langCode === "pa") return "ਇੱਥੇ ਲਿਖੋ...";
+  if (langCode === "bn" || langCode === "as") return "এখানে লিখুন...";
+  if (langCode === "or") return "ଏଠାରେ ଲେଖନ୍ତୁ...";
 
   if (lower.includes("date")) return "e.g. 12 December 2026";
   if (lower.includes("time")) return "e.g. 12:00 PM";
@@ -144,7 +181,6 @@ const isLegacyRegionalFont = (fontSpec?: string, value?: string): boolean => {
 
 interface EditorPanelProps {
   layers: EditableLayer[];
-  isEditableTextV2?: boolean;
   replaceableImageRefIds?: string[];
   onLayerUpdate: (id: string, newValue: string) => void;
   onExport: () => void;
@@ -154,14 +190,11 @@ interface EditorPanelProps {
   onFileUpload?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   zipContents?: ZipEntry[] | null;
   isLoading?: boolean;
-  loadError?: string | null;
-  onRetryLoad?: () => void;
   onSaveDraft?: () => void | Promise<void>;
 }
 
 const EditorPanel: React.FC<EditorPanelProps> = ({
   layers,
-  isEditableTextV2 = false,
   replaceableImageRefIds,
   onLayerUpdate,
   onExport,
@@ -170,8 +203,6 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
   onExportVideo,
   exportProgress = 0,
   isLoading = false,
-  loadError = null,
-  onRetryLoad,
   onSaveDraft,
 }) => {
   const [activeTab, setActiveTab] = useState<"text" | "image">("text");
@@ -180,7 +211,6 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
   );
   const [fontLoadEpoch, setFontLoadEpoch] = useState(0);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [activePageKey, setActivePageKey] = useState<string | null>(null);
 
   const [isMobile, setIsMobile] = useState(false);
   useEffect(() => {
@@ -190,9 +220,6 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
     mediaQuery.addEventListener("change", handler);
     return () => mediaQuery.removeEventListener("change", handler);
   }, []);
-
-  const getFieldKey = (layer: EditableLayer): string =>
-    layer.pageKey ? `${layer.pageKey}::${layer.id}` : layer.id;
 
   // Suggestion/Translation State
   const [activeLayerId, setActiveLayerId] = useState<string | null>(null);
@@ -204,16 +231,8 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
   const [selection, setSelection] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
 
   const suggestionInputRef = useRef<HTMLInputElement | null>(null);
-  const pageTabsRef = useRef<HTMLDivElement | null>(null);
-  const [pageTabScroll, setPageTabScroll] = useState({ left: false, right: false });
   const textareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
   const suggestionItemRefs = useRef<Record<number, HTMLLIElement | null>>({});
-
-  const resizeTextarea = (target: HTMLTextAreaElement) => {
-    target.style.height = "auto";
-    const borderY = target.offsetHeight - target.clientHeight;
-    target.style.height = `${Math.max(48, target.scrollHeight + borderY)}px`;
-  };
 
   const focusActiveTextarea = (cursorPosition?: number, layerId?: string) => {
     const targetId = layerId || activeLayerId;
@@ -225,7 +244,8 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
         if (cursorPosition !== undefined) {
           inputTextEle.setSelectionRange(cursorPosition, cursorPosition);
         }
-        resizeTextarea(inputTextEle);
+        inputTextEle.style.height = "auto";
+        inputTextEle.style.height = `${Math.max(48, inputTextEle.scrollHeight)}px`;
       };
 
       applyFocusAndCursor();
@@ -236,14 +256,6 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
         applyFocusAndCursor();
       }, 50);
     }
-  };
-
-  const getLanguageForFont = (spec?: string): string => {
-    if (!spec) return "hi";
-    const s = spec.toLowerCase();
-    if (s.includes("kap") || s.includes("guj") || s.includes("gujar")) return "gu";
-    if (s.includes("devanagari") || s.includes("mr") || s.includes("marathi")) return "mr";
-    return "hi";
   };
 
   const updateCaretPosition = (element: HTMLTextAreaElement) => {
@@ -315,14 +327,6 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
     scrollToLayerTop(layerId);
   };
 
-  // Returns true if the font is KAP024 (Gujarati legacy encoding)
-  const isKapFont = (fontSpec: string): boolean =>
-    fontSpec.toLowerCase().includes("kap");
-
-  // Returns true if text contains Devanagari Unicode (Hindi/Marathi, U+0900–U+097F)
-  const hasDevanagariUnicode = (text: string): boolean =>
-    /[\u0900-\u097F]/.test(text);
-
   const handleSuggestionClick = (clickedIndex?: number) => {
     if (!activeLayerId) return;
     const targetLayerId = activeLayerId;
@@ -335,23 +339,34 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
       const resolvedIndex = clickedIndex !== undefined ? clickedIndex : selectedSuggestionIndex;
       let suggestedWord = suggestions[resolvedIndex] || suggestionInputValue;
 
-      const activeLayer = layers.find((l) => getFieldKey(l) === targetLayerId);
-      const fontSpec = activeLayer ? getEditorFontSpec(activeLayer) : undefined;
-      if (fontSpec && isKrutiDevFont(fontSpec)) {
+      const activeLayer = layers.find((l) => l.id === targetLayerId);
+      const fontSpec = getEffectiveFontSpec(activeLayer, layers);
+      const trimmedWord = suggestedWord.trim();
+      const isSinglePunctuation =
+        trimmedWord.length === 1 && !/^[a-zA-Z0-9\u0900-\u0D7F\u0600-\u06FF]$/.test(trimmedWord);
+      if (isSinglePunctuation) {
+        suggestedWord = mapSpecialCharForFont(trimmedWord, fontSpec);
+      } else if (fontSpec && (isKapFont(fontSpec) || isDevanagariNewFont(fontSpec) || isKrutiDevFont(fontSpec))) {
         if (hasGujaratiUnicode(suggestedWord)) {
           suggestedWord = uniToKap(suggestedWord);
+        } else if (isDevanagariNewFont(fontSpec) && hasDevanagariUnicode(suggestedWord)) {
+          suggestedWord = convertToDevanagari(suggestedWord);
         } else if (hasDevanagariUnicode(suggestedWord)) {
-          suggestedWord = convertUnicodeToKrutiDev(suggestedWord);
+          suggestedWord = convertUnicodeToKrutiDev(suggestedWord, fontSpec);
+        } else if (isLegacyDevanagariFont(fontSpec)) {
+          // The user picked the English word as typed
+          suggestedWord = toLegacyFontSafeLatin(suggestedWord);
         }
       }
 
       const prefix = textVal.slice(0, start);
       const suffix = textVal.slice(end);
-      const newValue = prefix + suggestedWord + " " + suffix;
+      const textToInsert = isSinglePunctuation ? suggestedWord : `${suggestedWord} `;
+      const newValue = prefix + textToInsert + suffix;
 
-      onLayerUpdate(activeLayer ? activeLayer.id : targetLayerId, newValue);
+      onLayerUpdate(targetLayerId, newValue);
 
-      const newCursorPosition = start + suggestedWord.length + 1;
+      const newCursorPosition = start + textToInsert.length;
 
       focusActiveTextarea(newCursorPosition, targetLayerId);
 
@@ -536,9 +551,8 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
       return;
     }
 
-    const activeLayer = layers.find((l) => getFieldKey(l) === activeLayerId);
-    const spec = activeLayer ? getEditorFontSpec(activeLayer) : undefined;
-    const langCode = getLanguageForFont(spec);
+    const activeLayer = layers.find((l) => l.id === activeLayerId);
+    const langCode = getLanguageCode(activeLayer, layers);
     const cacheKey = `${langCode}:${trimmedInput.toLowerCase()}`;
 
     if (suggestionCacheRef.current.has(cacheKey)) {
@@ -561,13 +575,27 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
           response.data[1][0].length > 0
         ) {
           const fetched = response.data[1][0][1] as string[];
-          const resultList = Array.from(
+          const rawList = Array.from(
             new Set([fetched, trimmedInput].flat())
+          );
+          const reordered = reorderSuggestionsForPhoneticAccuracy(
+            trimmedInput,
+            langCode,
+            rawList,
+          );
+          const resultList = withNativeNumeralSuggestions(
+            trimmedInput,
+            langCode,
+            reordered,
           );
           suggestionCacheRef.current.set(cacheKey, resultList);
           setSuggestions(resultList);
         } else {
-          const fallback = [trimmedInput];
+          const fallback = withNativeNumeralSuggestions(
+            trimmedInput,
+            langCode,
+            [trimmedInput],
+          );
           suggestionCacheRef.current.set(cacheKey, fallback);
           setSuggestions(fallback);
         }
@@ -720,16 +748,8 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
   const imageLayers = layers.filter((l) => l.type === "image");
   const hasImages = imageLayers.length > 0;
 
-  const isRegionalTextLayer = (layer: EditableLayer): boolean => {
-    const spec = getEditorFontSpec(layer);
-    return (
-      layer.type === "text" &&
-      (layer.value.trim() === "-"
-        ? false
-        : /[\u0900-\u0D7F]/.test(layer.value) ||
-        Boolean(spec && isKrutiDevFont(spec)))
-    );
-  };
+  const isRegionalTextLayer = (layer: EditableLayer): boolean =>
+    isRegionalLayer(layer, layers);
 
   useEffect(() => {
     const specs = new Set<string>();
@@ -767,60 +787,20 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
     const initHeights = () => {
       const textareas = document.querySelectorAll('textarea[data-auto-expand]');
       textareas.forEach((textarea) => {
-        resizeTextarea(textarea as HTMLTextAreaElement);
+        const target = textarea as HTMLTextAreaElement;
+        target.style.height = 'auto';
+        target.style.height = `${Math.max(48, target.scrollHeight)}px`;
       });
     };
     initHeights();
     const rafId = requestAnimationFrame(initHeights);
-    const timerId = setTimeout(initHeights, 100);
     window.addEventListener('resize', initHeights);
     return () => {
       cancelAnimationFrame(rafId);
-      clearTimeout(timerId);
       window.removeEventListener('resize', initHeights);
     };
-  }, [layers, activeTab, fontLoadEpoch, isFileLoaded, isMobile, activePageKey]);
-
-  const updatePageTabScroll = () => {
-    const el = pageTabsRef.current;
-    if (!el) return;
-    setPageTabScroll({
-      left: el.scrollLeft > 4,
-      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
-    });
-  };
-
-  useEffect(() => {
-    updatePageTabScroll();
-    const rafId = requestAnimationFrame(updatePageTabScroll);
-    window.addEventListener("resize", updatePageTabScroll);
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", updatePageTabScroll);
-    };
-  }, [layers, activeTab, isFileLoaded, isMobile]);
+  }, [layers, activeTab, fontLoadEpoch, isFileLoaded, isMobile]);
   if (!isFileLoaded) {
-    if (loadError && !isLoading) {
-      return (
-        <Box className="w-full h-full flex items-center justify-center bg-white border border-[#E5E7EB] rounded-2xl px-6">
-          <Box className="flex flex-col items-center justify-center gap-4 py-14 text-center max-w-sm">
-            <Typography className="text-sm font-medium text-slate-600">
-              {loadError}
-            </Typography>
-            {onRetryLoad && (
-              <Button
-                type="button"
-                onClick={onRetryLoad}
-                className="px-5 py-2.5 rounded-full text-sm font-semibold text-white bg_linear shadow-sm hover:opacity-95 transition"
-              >
-                Retry
-              </Button>
-            )}
-          </Box>
-        </Box>
-      );
-    }
-
     return (
       <Box className="w-full h-full flex items-center justify-center bg-white border border-[#E5E7EB] rounded-2xl">
         <Box className="flex flex-col items-center justify-center gap-6 py-16">
@@ -964,9 +944,9 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
         </Box>
       )}
 
-      <Box className="bg-transparent lg:bg-white rounded-2xl border-none shadow-none lg:shadow-sm lg:max-h-120 lg:overflow-y-auto lg:custom-scrollbar">
+      <Box className="bg-transparent lg:bg-white rounded-2xl border-none shadow-none lg:shadow-sm lg:max-h-120 lg:overflow-y-auto lg:pr-2 lg:custom-scrollbar">
         <Box className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-100">
-          <Box className="flex px-0 py-2 sm:py-2 sm:pl-3 sm:pr-2">
+          <Box className="flex px-0 py-2 sm:p-2">
             <Box className="flex flex-1 items-center gap-1 lg:gap-0 bg-gray-100/80 rounded-full p-1">
               <Button
                 onClick={() => setActiveTab("text")}
@@ -1010,7 +990,7 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
         </Box>
 
         {/* Content */}
-        <Box className="flex-1 px-1 lg:pl-3 lg:pr-2 pb-4 pt-3 space-y-3.5">
+        <Box className="flex-1 px-1 lg:px-4 pb-4 pt-3 space-y-3.5">
           {activeTab === "text" && textLayers.length === 0 && (
             <Box className="text-center text-slate-400 py-10">
               No text layers found.
@@ -1023,354 +1003,270 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
             </Box>
           )}
 
-          {(activeTab === "text" ? textLayers : imageLayers).length > 0 && (() => {
-            const renderLayerField = (layer: EditableLayer, index: number) => {
-              const fieldKey = getFieldKey(layer);
-              const cleanLabel = layer.type === "image"
-                ? (imageLayers.length > 1 ? `Photo ${index + 1}` : "Photo")
-                : (layer.name || "")
-                  .replace(/_/g, " ")
-                  .replace(/\b(layer|text)\b/gi, "")
-                  .trim();
-
-              return (
-                <Box
-                  key={fieldKey}
-                  id={`layer-container-${fieldKey}`}
-                  className="space-y-1 scroll-mt-24 lg:scroll-mt-4"
-                >
-                  <Box className="flex items-center justify-between gap-2">
-                    <label className="min-w-0 truncate text-sm font-bold uppercase tracking-wider text-slate-700">
-                      {cleanLabel}
-                    </label>
-                    {layer.type === "image" && canReplaceImage(layer) && (
-                      <Box className="flex items-center gap-2.5 md:hidden">
-                        <label
-                          htmlFor={`replace-image-${layer.id}`}
-                          className="flex shrink-0 cursor-pointer items-center gap-1 text-pink-600 duration-200"
-                          aria-label="Replace image"
-                        >
-                          <SquarePen size={14} strokeWidth={2.25} aria-hidden />
-                          <Span className="text-[10px] font-bold uppercase tracking-wide">
-                            Replace
-                          </Span>
-                        </label>
-                        <Span className="text-slate-300 text-[10px] font-bold">|</Span>
-                        <ALink
-                          href="https://www.craftyartapp.com/caricature-maker"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex shrink-0 items-center gap-1 text-rose-600 duration-200"
-                          aria-label="Generate Your Own Caricature"
-                        >
-                          <WandSparkles size={13} className="animate-pulse" />
-                          <Span className="text-[10px] font-bold uppercase tracking-wide">
-                            Generate Your Own Caricature
-                          </Span>
-                        </ALink>
-                      </Box>
-                    )}
-                  </Box>
-
-                  {layer.type === "text" ? (
-                    <Box className={`relative group/input ${activeLayerId === fieldKey ? "z-20" : "z-10"}`}>
-                      <textarea
-                        ref={(el) => {
-                          textareaRefs.current[fieldKey] = el;
-                        }}
-                        id={`textarea-${fieldKey}`}
-                        value={layer.value}
-                        onChange={(e) => {
-                          const newValue = e.target.value;
-                          const oldValue = layer.value;
-
-                          if (isRegionalTextLayer(layer) && newValue.length > oldValue.length) {
-                            const selStart = e.target.selectionStart;
-                            const cursorBefore = Math.max(
-                              0,
-                              (selStart ?? newValue.length) - (newValue.length - oldValue.length)
-                            );
-                            const addedChar = newValue.slice(
-                              cursorBefore,
-                              selStart ?? newValue.length
-                            );
-
-                            if (addedChar === " " || addedChar === "\n" || addedChar === "\r") {
-                              onLayerUpdate(layer.id, newValue);
-                            } else {
-                              handleInputChangeText(e, fieldKey, oldValue, addedChar, cursorBefore);
-                            }
-                          } else {
-                            onLayerUpdate(layer.id, newValue);
-                          }
-                        }}
-                        onSelect={(e) => {
-                          setSelection({
-                            start: e.currentTarget.selectionStart,
-                            end: e.currentTarget.selectionEnd,
-                          });
-                        }}
-                        onFocus={(e) => {
-                          setActiveLayerId(fieldKey);
-                          setSelection({
-                            start: e.currentTarget.selectionStart,
-                            end: e.currentTarget.selectionEnd,
-                          });
-                          if (isMobile || isRegionalTextLayer(layer)) {
-                            scrollToLayerTop(fieldKey);
-                          }
-                        }}
-                        placeholder={getSmartPlaceholder(
-                          layer.name,
-                          getLanguageForFont(getEditorFontSpec(layer))
-                        )}
-                        className="w-full min-h-[48px] bg-[#F8FAFC] focus:bg-white border border-slate-300 hover:border-slate-400 focus:border-rose-500 rounded-xl pl-4 pr-11 py-3 text-slate-800 text-base lg:text-[15px] leading-relaxed focus:ring-4 focus:ring-rose-500/10 transition-[border-color,background-color,box-shadow] outline-none resize-none overflow-hidden lg:shadow-inner"
-                        style={
-                          (() => {
-                            const spec = getEditorFontSpec(layer);
-                            return spec &&
-                              (isRegionalTextLayer(layer) ||
-                                isLegacyRegionalFont(spec, layer.value))
-                              ? textareaFontStyle(spec)
-                              : undefined;
-                          })()
-                        }
-                        data-auto-expand="true"
-                        rows={1}
-                        spellCheck={false}
-                        onInput={(e) => {
-                          const target = e.target as HTMLTextAreaElement;
-                          requestAnimationFrame(() => {
-                            resizeTextarea(target);
-                          });
-                        }}
-                      />
-                      <Box className="absolute right-3.5 top-3.5 text-slate-400 group-hover/input:text-slate-500 group-focus-within/input:text-rose-500 transition-colors pointer-events-none">
-                        <SquarePen size={14} />
-                      </Box>
-
-                      {isMobile && activeLayerId === fieldKey && renderSuggestionBox(true)}
-                    </Box>
-                  ) : (
-                    <Box className="space-y-2">
-                      {canReplaceImage(layer) && (
-                        <input
-                          id={`replace-image-${layer.id}`}
-                          type="file"
-                          className="hidden"
-                          accept="image/*"
-                          onChange={(e) => handleFileUpload(e, layer.id)}
-                        />
-                      )}
-                      <Box
-                        className={`w-full h-28 bg-white border border-slate-200 hover:border-slate-300 rounded-xl flex items-center justify-center overflow-hidden relative ${canReplaceImage(layer) ? "group cursor-pointer" : ""
-                          }`}
-                      >
-                        <img
-                          src={layer.value}
-                          alt={cleanLabel}
-                          className="max-w-full max-h-full object-contain"
-                        />
-                        {canReplaceImage(layer) && (
-                          <Box
-                            className="pointer-events-none absolute inset-0 hidden items-center justify-center gap-3 bg-black/40 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 md:flex"
-                          >
-                            <label
-                              htmlFor={`replace-image-${layer.id}`}
-                              className="flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md hover:bg-indigo-700 active:scale-95 transition-all"
-                            >
-                              <Upload size={12} aria-hidden /> Replace
-                            </label>
-                            <ALink
-                              href="https://www.craftyartapp.com/caricature-maker"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md hover:bg-indigo-700 active:scale-95 transition-all"
-                            >
-                              <WandSparkles size={14} className="animate-pulse" /> Generate Your Own Caricature
-                            </ALink>
-                          </Box>
-                        )}
-                      </Box>
-
-                      {canReplaceImage(layer) &&
-                        originalImages[layer.id] &&
-                        layer.value !== originalImages[layer.id] && (
-                          <Box className="relative group inline-flex items-center mt-1 px-1">
-                            <Button
-                              onClick={() =>
-                                onLayerUpdate(layer.id, originalImages[layer.id])
-                              }
-                              className="p-2 text-red-500 hover:bg-red-50 rounded-full transition"
-                            >
-                              <ImUndo2 size={16} />
-                            </Button>
-                            <Span
-                              className="absolute -top-6 left-6/3 -translate-x-1/2 whitespace-nowrap text-xs bg-gray-900 text-white px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition pointer-events-none"
-                            >
-                              Restore Original
-                            </Span>
-                          </Box>
-                        )}
-                    </Box>
-                  )}
-                </Box>
-              );
-            };
-
-            const showPageSections =
-              activeTab === "text" &&
-              (isEditableTextV2 || textLayers.some((l) => Boolean(l.pageKey)));
-
-            if (!showPageSections) {
-              return (activeTab === "text" ? textLayers : imageLayers).map(
-                renderLayerField,
-              );
-            }
-
-            const pageGroups: Array<{
-              pageKey: string;
-              pageLabel: string;
-              layers: EditableLayer[];
-            }> = [];
-            const groupMap = new Map<
-              string,
-              { pageKey: string; pageLabel: string; layers: EditableLayer[] }
-            >();
-
-            for (const layer of textLayers) {
-              const pageKey = layer.pageKey || "__other__";
-              const pageLabel = layer.pageLabel || "Other Details";
-              let group = groupMap.get(pageKey);
-              if (!group) {
-                group = { pageKey, pageLabel, layers: [] };
-                groupMap.set(pageKey, group);
-                pageGroups.push(group);
-              }
-              group.layers.push(layer);
-            }
-
-            const resolvedActivePageKey =
-              activePageKey && groupMap.has(activePageKey)
-                ? activePageKey
-                : (pageGroups[0]?.pageKey ?? null);
-
-            const activeGroup =
-              pageGroups.find((g) => g.pageKey === resolvedActivePageKey) ??
-              pageGroups[0];
-
-            const activeSortedLayers = activeGroup
-              ? [...activeGroup.layers].sort(
-                (a, b) =>
-                  (a.sequenceNumber ?? Number.MAX_SAFE_INTEGER) -
-                  (b.sequenceNumber ?? Number.MAX_SAFE_INTEGER),
-              )
-              : [];
-
-            const hasPageOverflow = pageTabScroll.left || pageTabScroll.right;
+          {(activeTab === "text" ? textLayers : imageLayers).map((layer, index) => {
+            const cleanLabel = layer.type === "image"
+              ? (imageLayers.length > 1 ? `Photo ${index + 1}` : "Photo")
+              : (layer.name || "")
+                .replace(/_/g, " ")
+                .replace(/\b(layer|text)\b/gi, "")
+                .trim();
 
             return (
-              <Box className="space-y-2">
-                <Box className="flex items-center gap-1.5">
-                  {hasPageOverflow && (
-                    <Button
-                      type="button"
-                      aria-label="Scroll pages left"
-                      disabled={!pageTabScroll.left}
-                      onClick={() =>
-                        pageTabsRef.current?.scrollBy({
-                          left: -180,
-                          behavior: "smooth",
-                        })
-                      }
-                      className={`w-7 h-7 rounded-full border border-rose-100 bg-rose-50/60 flex items-center justify-center shrink-0 transition-all duration-200 ${pageTabScroll.left
-                        ? "text-slate-600 hover:text-rose-600 hover:border-rose-300 opacity-100"
-                        : "text-slate-300 opacity-40 cursor-default"
-                        }`}
-                    >
-                      <ChevronLeft size={14} />
-                    </Button>
-                  )}
-
-                  <Box
-                    ref={pageTabsRef}
-                    onScroll={updatePageTabScroll}
-                    role="tablist"
-                    aria-label="Invitation pages"
-                    className="relative flex-1 flex items-center gap-2 overflow-x-auto py-0.5 scroll-smooth [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
-                  >
-                    {pageGroups.map((group) => {
-                      const isSelected = group.pageKey === resolvedActivePageKey;
-
-                      return (
-                        <Button
-                          key={group.pageKey}
-                          type="button"
-                          role="tab"
-                          aria-selected={isSelected}
-                          onClick={(e) => {
-                            const container = pageTabsRef.current;
-                            const btn = e.currentTarget;
-                            setActivePageKey(group.pageKey);
-                            setShowSuggestions(false);
-                            if (container) {
-                              const targetLeft =
-                                btn.offsetLeft -
-                                container.clientWidth / 2 +
-                                btn.offsetWidth / 2;
-                              container.scrollTo({
-                                left: Math.max(0, targetLeft),
-                                behavior: "smooth",
-                              });
-                            }
-                          }}
-                          className={`shrink-0 px-3.5 py-1.5 rounded-full border text-xs font-semibold whitespace-nowrap transition-all duration-200 ${isSelected
-                            ? "bg_linear text-white border-transparent shadow-[0_2px_8px_rgba(244,63,94,0.28)]"
-                            : "bg-rose-50/60 text-slate-600 border-rose-100 hover:border-rose-300 hover:text-rose-600"
-                            }`}
-                        >
-                          {group.pageLabel}
-                        </Button>
-                      );
-                    })}
-                  </Box>
-
-                  {hasPageOverflow && (
-                    <Button
-                      type="button"
-                      aria-label="Scroll pages right"
-                      disabled={!pageTabScroll.right}
-                      onClick={() =>
-                        pageTabsRef.current?.scrollBy({
-                          left: 180,
-                          behavior: "smooth",
-                        })
-                      }
-                      className={`w-7 h-7 rounded-full border border-rose-100 bg-rose-50/60 flex items-center justify-center shrink-0 transition-all duration-200 ${pageTabScroll.right
-                        ? "text-slate-600 hover:text-rose-600 hover:border-rose-300 opacity-100"
-                        : "text-slate-300 opacity-40 cursor-default"
-                        }`}
-                    >
-                      <ChevronRight size={14} />
-                    </Button>
+              <Box
+                key={layer.id}
+                id={`layer-container-${layer.id}`}
+                className="space-y-1 scroll-mt-24 lg:scroll-mt-4"
+              >
+                <Box className="flex items-center justify-between gap-2">
+                  <label className="min-w-0 truncate text-sm font-bold uppercase tracking-wider text-slate-700">
+                    {cleanLabel}
+                  </label>
+                  {layer.type === "image" && canReplaceImage(layer) && (
+                    <Box className="flex items-center gap-2.5 md:hidden">
+                      <label
+                        htmlFor={`replace-image-${layer.id}`}
+                        className="flex shrink-0 cursor-pointer items-center gap-1 text-pink-600 duration-200"
+                        aria-label="Replace image"
+                      >
+                        <SquarePen size={14} strokeWidth={2.25} aria-hidden />
+                        <Span className="text-[10px] font-bold uppercase tracking-wide">
+                          Replace
+                        </Span>
+                      </label>
+                      <Span className="text-slate-300 text-[10px] font-bold">|</Span>
+                      <ALink
+                        href="https://www.craftyartapp.com/caricature-maker"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex shrink-0 items-center gap-1 text-rose-600 duration-200"
+                        aria-label="Generate Your Own Caricature"
+                      >
+                        <WandSparkles size={13} className="animate-pulse" />
+                        <Span className="text-[10px] font-bold uppercase tracking-wide">
+                          Generate Your Own Caricature
+                        </Span>
+                      </ALink>
+                    </Box>
                   )}
                 </Box>
 
-                {/* Active page fields */}
-                {activeGroup && (
-                  <Box
-                    key={activeGroup.pageKey}
-                    role="tabpanel"
-                    className="space-y-3.5"
-                  >
-                    {activeSortedLayers.map((layer, index) =>
-                      renderLayerField(layer, index),
+                {layer.type === "text" ? (
+                  <Box className={`relative group/input ${activeLayerId === layer.id ? "z-20" : "z-10"}`}>
+                    <textarea
+                      ref={(el) => {
+                        textareaRefs.current[layer.id] = el;
+                      }}
+                      id={`textarea-${layer.id}`}
+                      value={layer.value}
+                      onChange={(e) => {
+                        const newValue = e.target.value;
+                        const oldValue = layer.value;
+                        // Typing a symbol over selected text doesn't make the value longer,
+                        // but the symbol still has to be mapped to the legacy font.
+                        const typed =
+                          e.nativeEvent instanceof InputEvent &&
+                            e.nativeEvent.inputType === "insertText"
+                            ? e.nativeEvent.data
+                            : null;
+                        const replacesSelection =
+                          newValue.length <= oldValue.length &&
+                          typed?.length === 1 &&
+                          !/[a-zA-Z0-9]/.test(typed);
+
+                        if (
+                          isRegionalTextLayer(layer) &&
+                          getLanguageCode(layer, layers) !== "en" &&
+                          (newValue.length > oldValue.length || replacesSelection)
+                        ) {
+                          const selStart = e.target.selectionStart;
+                          const insertedLen = replacesSelection
+                            ? 1
+                            : newValue.length - oldValue.length;
+                          const cursorBefore = Math.max(
+                            0,
+                            (selStart ?? newValue.length) - insertedLen
+                          );
+                          const addedChar = newValue.slice(
+                            cursorBefore,
+                            selStart ?? newValue.length
+                          );
+                          const effectiveFont = getEffectiveFontSpec(layer, layers);
+
+                          if (insertedLen === 1) {
+                            if (/^[a-zA-Z0-9]$/.test(addedChar)) {
+                              handleInputChangeText(e, layer.id, oldValue, addedChar, cursorBefore);
+                            } else {
+                              const mappedChar = mapSpecialCharForFont(addedChar, effectiveFont);
+                              const finalVal =
+                                mappedChar === addedChar
+                                  ? newValue
+                                  : newValue.slice(0, cursorBefore) +
+                                  mappedChar +
+                                  newValue.slice(cursorBefore + 1);
+                              const targetEl = e.target;
+                              onLayerUpdate(layer.id, finalVal);
+                              if (mappedChar !== addedChar) {
+                                const nextCursor = cursorBefore + mappedChar.length;
+                                requestAnimationFrame(() => {
+                                  if (document.activeElement === targetEl) {
+                                    targetEl.setSelectionRange(nextCursor, nextCursor);
+                                  }
+                                });
+                              }
+                            }
+                          } else {
+                            // Multi-character insertion (paste or autocomplete)
+                            let converted = addedChar;
+                            if (isKapFont(effectiveFont) && hasGujaratiUnicode(addedChar)) {
+                              converted = uniToKap(addedChar);
+                            } else if (isDevanagariNewFont(effectiveFont) && hasDevanagariUnicode(addedChar)) {
+                              converted = convertToDevanagari(addedChar);
+                            } else if (isKrutiDevFont(effectiveFont) && hasDevanagariUnicode(addedChar)) {
+                              converted = convertUnicodeToKrutiDev(addedChar, effectiveFont);
+                            } else if (
+                              isLegacyDevanagariFont(effectiveFont) &&
+                              /^[\d\s+\-/.,:()]*\d[\d\s+\-/.,:()]*$/.test(addedChar)
+                            ) {
+                              // Pasted phone number, date or time
+                              converted = Array.from(addedChar, (ch) =>
+                                mapSpecialCharForFont(ch, effectiveFont)
+                              ).join("");
+                            }
+                            const finalVal =
+                              converted === addedChar
+                                ? newValue
+                                : newValue.slice(0, cursorBefore) +
+                                converted +
+                                newValue.slice(cursorBefore + insertedLen);
+                            const targetEl = e.target;
+                            onLayerUpdate(layer.id, finalVal);
+                            if (converted !== addedChar) {
+                              const nextCursor = cursorBefore + converted.length;
+                              requestAnimationFrame(() => {
+                                if (document.activeElement === targetEl) {
+                                  targetEl.setSelectionRange(nextCursor, nextCursor);
+                                }
+                              });
+                            }
+                          }
+                        } else {
+                          onLayerUpdate(layer.id, newValue);
+                        }
+                      }}
+                      onSelect={(e) => {
+                        setSelection({
+                          start: e.currentTarget.selectionStart,
+                          end: e.currentTarget.selectionEnd,
+                        });
+                      }}
+                      onFocus={(e) => {
+                        setActiveLayerId(layer.id);
+                        setSelection({
+                          start: e.currentTarget.selectionStart,
+                          end: e.currentTarget.selectionEnd,
+                        });
+                        if (isMobile || isRegionalTextLayer(layer)) {
+                          scrollToLayerTop(layer.id);
+                        }
+                      }}
+                      placeholder={getSmartPlaceholder(
+                        layer.name,
+                        getLanguageCode(layer, layers)
+                      )}
+                      className="w-full min-h-[48px] bg-[#F8FAFC] focus:bg-white border border-slate-300 hover:border-slate-400 focus:border-rose-500 rounded-xl pl-4 pr-11 py-3 text-slate-800 text-base lg:text-[15px] leading-relaxed focus:ring-4 focus:ring-rose-500/10 transition-[border-color,background-color,box-shadow] outline-none resize-none overflow-hidden lg:shadow-inner"
+                      style={
+                        (() => {
+                          const spec = getEditorFontSpec(layer);
+                          return spec &&
+                            (isRegionalTextLayer(layer) ||
+                              isLegacyRegionalFont(spec, layer.value))
+                            ? textareaFontStyle(spec)
+                            : undefined;
+                        })()
+                      }
+                      data-auto-expand="true"
+                      rows={1}
+                      spellCheck={false}
+                      onInput={(e) => {
+                        const target = e.target as HTMLTextAreaElement;
+                        requestAnimationFrame(() => {
+                          target.style.height = 'auto';
+                          target.style.height = `${Math.max(48, target.scrollHeight)}px`;
+                        });
+                      }}
+                    />
+                    <Box className="absolute right-3.5 top-3.5 text-slate-400 group-hover/input:text-slate-500 group-focus-within/input:text-rose-500 transition-colors pointer-events-none">
+                      <SquarePen size={14} />
+                    </Box>
+
+                    {isMobile && activeLayerId === layer.id && renderSuggestionBox(true)}
+                  </Box>
+                ) : (
+                  <Box className="space-y-2">
+                    {canReplaceImage(layer) && (
+                      <input
+                        id={`replace-image-${layer.id}`}
+                        type="file"
+                        className="hidden"
+                        accept="image/*"
+                        onChange={(e) => handleFileUpload(e, layer.id)}
+                      />
                     )}
+                    <Box
+                      className={`w-full h-28 bg-white border border-slate-200 hover:border-slate-300 rounded-xl flex items-center justify-center overflow-hidden relative ${canReplaceImage(layer) ? "group cursor-pointer" : ""
+                        }`}
+                    >
+                      <img
+                        src={layer.value}
+                        alt={cleanLabel}
+                        className="max-w-full max-h-full object-contain"
+                      />
+                      {canReplaceImage(layer) && (
+                        <Box
+                          className="pointer-events-none absolute inset-0 hidden items-center justify-center gap-3 bg-black/40 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 md:flex"
+                        >
+                          <label
+                            htmlFor={`replace-image-${layer.id}`}
+                            className="flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md hover:bg-indigo-700 active:scale-95 transition-all"
+                          >
+                            <Upload size={12} aria-hidden /> Replace
+                          </label>
+                          <ALink
+                            href="https://www.craftyartapp.com/caricature-maker"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md hover:bg-indigo-700 active:scale-95 transition-all"
+                          >
+                            <WandSparkles size={14} className="animate-pulse" /> Generate Your Own Caricature
+                          </ALink>
+                        </Box>
+                      )}
+                    </Box>
+
+                    {canReplaceImage(layer) &&
+                      originalImages[layer.id] &&
+                      layer.value !== originalImages[layer.id] && (
+                        <Box className="relative group inline-flex items-center mt-1 px-1">
+                          <Button
+                            onClick={() =>
+                              onLayerUpdate(layer.id, originalImages[layer.id])
+                            }
+                            className="p-2 text-red-500 hover:bg-red-50 rounded-full transition"
+                          >
+                            <ImUndo2 size={16} />
+                          </Button>
+                          <Span
+                            className="absolute -top-6 left-6/3 -translate-x-1/2 whitespace-nowrap text-xs bg-gray-900 text-white px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition pointer-events-none"
+                          >
+                            Restore Original
+                          </Span>
+                        </Box>
+                      )}
                   </Box>
                 )}
               </Box>
             );
-          })()}
+          })}
         </Box>
       </Box>
 

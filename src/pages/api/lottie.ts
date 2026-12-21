@@ -1,5 +1,4 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { flattenEditableText } from '@/utils/editableText';
 import JSZip from 'jszip';
 import fs from 'fs';
 import path from 'path';
@@ -95,9 +94,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const animationJson = JSON.parse(fs.readFileSync(dataJsonPath, "utf-8"));
 
         // 5️⃣ Apply editable_text updates
-        const flatEditableText = flattenEditableText(editable_text);
-        if (flatEditableText.length > 0) {
-            applyEditableText(animationJson, flatEditableText);
+        if (Array.isArray(editable_text)) {
+            applyEditableText(animationJson, editable_text);
         }
 
         // 🔹 Locate data.json dynamically

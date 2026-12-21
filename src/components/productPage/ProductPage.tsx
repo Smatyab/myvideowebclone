@@ -16,10 +16,6 @@ import {
   IProductPreBreadcrumb,
   ISuggestedVideoTemplate,
 } from "@/interface/iIVideoTemplate";
-import {
-  flattenEditableText,
-  isEditableTextV2,
-} from "@/utils/editableText";
 import { ICategoryPageData, ISContent, ISContentItem, ITemplateData } from "@/interface/iCategory";
 import { API_TYPE } from "@/utils/enum";
 import { Box, Button, NonDraggableImage, Typography } from "@/components/ui-elements/index";
@@ -125,8 +121,13 @@ import ProductStructuredSnippet from "../seo-meta/ProductStructuredSnippet";
 import VideoObjectSnippet from "../seo-meta/VideoObjectSnippet";
 import WebApplicationSnippet from "../seo-meta/WebApplicationSnippet";
 import WebPageSnippet from "../seo-meta/WebPageSnippet";
+import type { LottiePlaybackStats } from "@/interface/iLottieJson";
 
 const LottiePlayer = dynamic(() => import('../lottie/LottiePlayer'));
+const LottieFrameRateMeter = dynamic(() => import('../lottie/LottieFrameRateMeter'), {
+  ssr: false,
+  loading: () => null,
+});
 const EditorPanel = dynamic(() => import('../lottie/EditorPanel'), { ssr: false });
 const FullscreenPreview = dynamic(() => import("@/components/productPage/FullscreenPreview"), {
   ssr: false,
@@ -319,9 +320,11 @@ const Page: React.FC<PageProps> = ({
 
   const router = useRouter();
   const initialFormValues = useMemo(() => {
-    const defaults = flattenEditableText(template?.data.editable_text).reduce<
-      Record<string, string>
-    >((acc, text) => (text.key ? { ...acc, [text.key]: text.value } : acc), {});
+    const defaults =
+      template?.data.editable_text?.reduce(
+        (acc, text) => ({ ...acc, [text.key]: text.value }),
+        {},
+      ) ?? {};
 
     if (!draftData || typeof draftData !== "object" || draftData === null) {
       return defaults;
@@ -528,23 +531,24 @@ const Page: React.FC<PageProps> = ({
   const [showAudioTrimmer, setShowAudioTrimmer] = useState(false);
   const [pendingAudioFile, setPendingAudioFile] = useState<File | null>(null);
   const [showFullscreenPreview, setShowFullscreenPreview] = useState(false);
-
-  const isV2EditableText = isEditableTextV2(template?.data.editable_text);
-
-  const getEffectiveGroupKey = (layer: EditableLayer): string | undefined =>
-    layer.groupingId || layer.templateKey;
+  const [playbackStats, setPlaybackStats] = useState<LottiePlaybackStats | null>(null);
 
   const uniqueEditableLayers = useMemo(() => {
     const seen = new Set<string>();
     return editableLayers.filter((l) => {
-      const baseKey = getEffectiveGroupKey(l) || l.id;
-      const key =
-        isV2EditableText && l.pageKey ? `${l.pageKey}::${baseKey}` : baseKey;
+      if (l.type === "image" && l.refId) {
+        const imageSuffix = l.refId.match(/(\d+)$/)?.[1] ?? l.refId.toLowerCase();
+        const key = `image:${imageSuffix}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }
+      const key = l.templateKey || l.id;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
     });
-  }, [editableLayers, isV2EditableText]);
+  }, [editableLayers]);
 
   const handleAudioChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -564,6 +568,29 @@ const Page: React.FC<PageProps> = ({
   };
 
   const effectiveAudioUrl = selectedAudioUrl ?? zipAudioUrl;
+
+  const fileToBase64 = useCallback((file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = (error) => reject(error);
+    });
+  }, []);
+
+  const restoreDraftAudio = useCallback(async (audioValue: unknown) => {
+    if (typeof audioValue !== "string" || !audioValue.trim()) return;
+    try {
+      const restoredFile = await urlToFile(audioValue, "custom_audio.mp3");
+      setSelectedAudio(restoredFile);
+      setSelectedAudioUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return URL.createObjectURL(restoredFile);
+      });
+    } catch (e) {
+      // Ignore invalid or unrestorable audio payload
+    }
+  }, []);
 
   useEffect(
     () => () => {
@@ -620,7 +647,11 @@ const Page: React.FC<PageProps> = ({
         return layer;
       }),
     );
-  }, [sourceData, template, draftData]);
+
+    if (draft.audio) {
+      void restoreDraftAudio(draft.audio);
+    }
+  }, [sourceData, template, draftData, restoreDraftAudio]);
 
   const previewData = useMemo(() => {
     if (!sourceData) return null;
@@ -638,12 +669,17 @@ const Page: React.FC<PageProps> = ({
       const targetLayer = prev.find((l) => l.id === id);
       if (!targetLayer) return prev;
 
-      const targetGroupKey = getEffectiveGroupKey(targetLayer);
-
       return prev.map((layer) => {
         const isMatch =
           layer.id === id ||
-          (targetGroupKey && getEffectiveGroupKey(layer) === targetGroupKey);
+          (targetLayer.templateKey &&
+            layer.templateKey === targetLayer.templateKey) ||
+          (targetLayer.type === "image" &&
+            targetLayer.refId &&
+            layer.type === "image" &&
+            layer.refId &&
+            (layer.refId.match(/(\d+)$/)?.[1] ?? layer.refId.toLowerCase()) ===
+              (targetLayer.refId.match(/(\d+)$/)?.[1] ?? targetLayer.refId.toLowerCase()));
         return isMatch ? { ...layer, value: newValue } : layer;
       });
     });
@@ -693,6 +729,15 @@ const Page: React.FC<PageProps> = ({
     try {
       const isNewDraft = !activeDraftId;
       const currentDraftId = activeDraftId || `draft_${Date.now()}`;
+
+      let audioBase64: string | null = null;
+      if (selectedAudio) {
+        try {
+          audioBase64 = await fileToBase64(selectedAudio);
+        } catch (e) {
+        }
+      }
+
       const imageLayers = await Promise.all(
         editableLayers
           .filter(
@@ -712,6 +757,7 @@ const Page: React.FC<PageProps> = ({
         formValues,
         textLayers: editableLayers.filter((layer) => layer.type === "text"),
         imageLayers,
+        audio: audioBase64,
         updatedAt: new Date().toISOString(),
       };
 
@@ -896,6 +942,13 @@ const Page: React.FC<PageProps> = ({
             originalValue: undefined,
           })),
       );
+      let audioBase64: string | null = null;
+      if (selectedAudio) {
+        try {
+          audioBase64 = await fileToBase64(selectedAudio);
+        } catch (e) {
+        }
+      }
       const tempDraft = {
         templateId: template.data.video_id,
         stringId: template.data.string_id,
@@ -903,6 +956,7 @@ const Page: React.FC<PageProps> = ({
         editableLayers: [...textLayers, ...imageLayers],
         textLayers,
         imageLayers,
+        audio: audioBase64,
         updatedAt: new Date().toISOString(),
       };
 
@@ -913,7 +967,7 @@ const Page: React.FC<PageProps> = ({
       );
       return null;
     }
-  }, [template.data.video_id, template.data.string_id, formValues, editableLayers]);
+  }, [template.data.video_id, template.data.string_id, formValues, editableLayers, selectedAudio, fileToBase64]);
 
   const performTempDraftRestore = useCallback(
     (draft: any, key: string) => {
@@ -925,9 +979,9 @@ const Page: React.FC<PageProps> = ({
         Array.isArray(draft.editableLayers) && draft.editableLayers.length > 0
           ? draft.editableLayers
           : [
-            ...(Array.isArray(draft.textLayers) ? draft.textLayers : []),
-            ...(Array.isArray(draft.imageLayers) ? draft.imageLayers : []),
-          ];
+              ...(Array.isArray(draft.textLayers) ? draft.textLayers : []),
+              ...(Array.isArray(draft.imageLayers) ? draft.imageLayers : []),
+            ];
       setEditableLayers((prev) =>
         prev.map((layer) => {
           const saved = savedLayers.find(
@@ -941,6 +995,9 @@ const Page: React.FC<PageProps> = ({
           return { ...layer, value: saved.value };
         }),
       );
+      if (draft.audio) {
+        void restoreDraftAudio(draft.audio);
+      }
       try {
         clearTempDraftId();
         if (key && typeof window !== "undefined") {
@@ -1280,7 +1337,6 @@ const Page: React.FC<PageProps> = ({
               </Box>
               <EditorPanel
                 layers={uniqueEditableLayers}
-                isEditableTextV2={isEditableTextV2(template.data.editable_text)}
                 replaceableImageRefIds={template.data.editable_image.map(
                   (img) => img.key,
                 )}
@@ -1455,10 +1511,18 @@ const Page: React.FC<PageProps> = ({
                       templateId={template.data.string_id}
                       onFullscreenClick={openFullscreenPreview}
                       onReady={() => setIsPreviewReady(true)}
+                      onPlaybackStats={setPlaybackStats}
                     />
                   </Box>
                 ) : null}
               </Box>
+              {previewData && template?.display_frame_rate_meter === true ? (
+                <LottieFrameRateMeter
+                  targetFps={previewData.fr}
+                  stats={playbackStats}
+                  className="mt-2.5 mx-auto max-w-[min(68vw,248px)] sm:max-w-[min(100%,380px)]"
+                />
+              ) : null}
             </Box>
 
             {/* Desktop: Video Preview first, then Editor */}
@@ -1487,10 +1551,18 @@ const Page: React.FC<PageProps> = ({
                       templateId={template.data.string_id}
                       onFullscreenClick={openFullscreenPreview}
                       onReady={() => setIsPreviewReady(true)}
+                      onPlaybackStats={setPlaybackStats}
                     />
                   </Box>
                 ) : null}
               </Box>
+              {previewData && template.display_frame_rate_meter === true ? (
+                <LottieFrameRateMeter
+                  targetFps={previewData.fr}
+                  stats={playbackStats}
+                  className="mt-3 mx-auto max-w-[min(68vw,248px)] sm:max-w-[min(100%,380px)]"
+                />
+              ) : null}
             </Box>
 
             {/* Desktop: Editor second */}
@@ -1522,7 +1594,6 @@ const Page: React.FC<PageProps> = ({
               </Box>
               <EditorPanel
                 layers={uniqueEditableLayers}
-                isEditableTextV2={isEditableTextV2(template.data.editable_text)}
                 replaceableImageRefIds={template.data.editable_image.map(
                   (img) => img.key,
                 )}

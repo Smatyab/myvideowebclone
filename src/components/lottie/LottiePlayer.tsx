@@ -1,5 +1,5 @@
 import { Box,Button } from "@/components/ui-elements/index";
-import { LottieJSON } from "@/interface/iLottieJson";
+import { LottieJSON, LottiePlaybackStats } from "@/interface/iLottieJson";
 import { getLastZipFontCss } from "@/interface/lottieService";
 import { setPlayingVideo } from "@/redux/reducer/actionDataReducer";
 import {
@@ -26,6 +26,7 @@ interface LottiePlayerProps {
   noFrame?: boolean;
   onFullscreenClick?: () => void;
   onReady?: () => void;
+  onPlaybackStats?: (stats: LottiePlaybackStats) => void;
 }
 
 const LottiePlayer: React.FC<LottiePlayerProps> = ({
@@ -36,6 +37,7 @@ const LottiePlayer: React.FC<LottiePlayerProps> = ({
   noFrame = false,
   onFullscreenClick,
   onReady,
+  onPlaybackStats,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const animationRef = useRef<AnimationItem | null>(null);
@@ -59,6 +61,13 @@ const LottiePlayer: React.FC<LottiePlayerProps> = ({
   const requestRef = useRef<number | null>(null);
   const isPlayingRef = useRef(true);
   const isMutedRef = useRef(true);
+  const onPlaybackStatsRef = useRef(onPlaybackStats);
+  const lastStatsTimeRef = useRef(0);
+  const lastStatsFrameRef = useRef(0);
+
+  useEffect(() => {
+    onPlaybackStatsRef.current = onPlaybackStats;
+  }, [onPlaybackStats]);
 
   useEffect(() => {
     isPlayingRef.current = isPlaying;
@@ -391,10 +400,55 @@ const LottiePlayer: React.FC<LottiePlayerProps> = ({
     };
   }, [animationData]);
 
+  const emitPlaybackStats = (
+    frame: number,
+    totalFrames: number,
+    playing: boolean,
+    measuredFps = 0,
+  ) => {
+    if (totalFrames <= 0) return;
+    const payload: LottiePlaybackStats = {
+      fps: measuredFps,
+      targetFps: animationData?.fr || animationRef.current?.frameRate || 30,
+      currentFrame: Math.round(frame),
+      totalFrames: Math.round(totalFrames),
+      isPlaying: playing,
+    };
+    window.dispatchEvent(
+      new CustomEvent("lottie-playback-sync", {
+        detail: {
+          ...payload,
+          exactFrame: frame,
+        },
+      }),
+    );
+    if (onPlaybackStatsRef.current) {
+      onPlaybackStatsRef.current(payload);
+    }
+  };
+
   const animateProgress = () => {
     if (animationRef.current && !isDragging.current) {
-      const { currentFrame, totalFrames } = animationRef.current;
+      const { currentFrame, totalFrames, isPaused } = animationRef.current;
       setProgress((currentFrame / totalFrames) * 100);
+      if (
+        containerRef.current &&
+        (containerRef.current.offsetWidth > 0 ||
+          containerRef.current.offsetHeight > 0)
+      ) {
+        window.dispatchEvent(
+          new CustomEvent("lottie-playback-sync", {
+            detail: {
+              fps: 0,
+              targetFps: animationData?.fr || animationRef.current?.frameRate || 30,
+              currentFrame: Math.round(currentFrame),
+              exactFrame: currentFrame,
+              totalFrames: Math.round(totalFrames),
+              isPlaying: !isPaused,
+            },
+          }),
+        );
+      }
     }
     requestRef.current = requestAnimationFrame(animateProgress);
   };
@@ -403,6 +457,48 @@ const LottiePlayer: React.FC<LottiePlayerProps> = ({
     requestRef.current = requestAnimationFrame(animateProgress);
     return () => {
       if (requestRef.current) cancelAnimationFrame(requestRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleExternalSeek = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{ percentage: number; phase: "scrub" | "end" }>
+      ).detail;
+      if (!detail || !animationRef.current) return;
+      if (
+        !containerRef.current ||
+        (containerRef.current.offsetWidth === 0 &&
+          containerRef.current.offsetHeight === 0)
+      ) {
+        return;
+      }
+
+      if (detail.phase === "scrub") {
+        isDragging.current = true;
+        const pct = Math.max(0, Math.min(1, detail.percentage));
+        const totalFrames = animationRef.current.totalFrames;
+        if (totalFrames <= 0) return;
+
+        const targetFrame = totalFrames * pct;
+        animationRef.current.goToAndStop(targetFrame, true);
+        setProgress(pct * 100);
+        syncAudioToAnimation();
+
+        lastStatsTimeRef.current = performance.now();
+        lastStatsFrameRef.current = targetFrame;
+      } else if (detail.phase === "end") {
+        isDragging.current = false;
+        if (isPlayingRef.current && animationRef.current) {
+          const frame = animationRef.current.currentFrame;
+          animationRef.current.goToAndPlay(frame, true);
+        }
+      }
+    };
+
+    window.addEventListener("lottie-playback-seek", handleExternalSeek);
+    return () => {
+      window.removeEventListener("lottie-playback-seek", handleExternalSeek);
     };
   }, []);
 
@@ -417,6 +513,10 @@ const LottiePlayer: React.FC<LottiePlayerProps> = ({
     animationRef.current.goToAndStop(targetFrame, true);
     setProgress(percentage * 100);
     syncAudioToAnimation();
+
+    lastStatsTimeRef.current = performance.now();
+    lastStatsFrameRef.current = targetFrame;
+    emitPlaybackStats(targetFrame, totalFrames, isPlayingRef.current, 0);
   };
 
   const finishDragging = () => {
@@ -465,6 +565,12 @@ const LottiePlayer: React.FC<LottiePlayerProps> = ({
       if (isPlaying) {
         animationRef.current.pause();
         setIsPlaying(false);
+        emitPlaybackStats(
+          animationRef.current.currentFrame,
+          animationRef.current.totalFrames,
+          false,
+          0,
+        );
       } else {
         // Set this video as playing in Redux state
         dispatch(setPlayingVideo(templateId));
@@ -473,6 +579,12 @@ const LottiePlayer: React.FC<LottiePlayerProps> = ({
         animationRef.current.goToAndPlay(frame, true);
         setIsPlaying(true);
         setIsMuted(false);
+        emitPlaybackStats(
+          frame,
+          animationRef.current.totalFrames,
+          true,
+          0,
+        );
       }
     } catch (error) {
       // console.warn("Lottie control error handled:", error);
@@ -484,6 +596,9 @@ const LottiePlayer: React.FC<LottiePlayerProps> = ({
     if (!animationRef.current) return;
     animationRef.current.goToAndPlay(0, true);
     setIsPlaying(true);
+    lastStatsTimeRef.current = performance.now();
+    lastStatsFrameRef.current = 0;
+    emitPlaybackStats(0, animationRef.current.totalFrames, true, 0);
     if (audioRef.current && typeof audioRef.current.play === "function") {
       try {
         audioRef.current.currentTime = 0;

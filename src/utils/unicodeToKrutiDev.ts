@@ -1,9 +1,62 @@
-export function convertUnicodeToKrutiDev(unicodeText: string): string {
-    if (!unicodeText) return "";
+export const KRUTIDEV_PUNCTUATION_MAP: Record<string, string> = {
+    ".": "-",
+    ",": "]",
+    "=": "\u00BE", // ¾
+    "?": "\\",
+    "/": "@",
+    "\\": "@",
+    "-": "&",
+    ":": "%",
+    ";": "(",
+    '"': "\u00DE", // Þ
+    "'": "*",
+    "‘": "^",
+    "|": "A",
+    "+": "$",
+    "॰": "\u0152", // Œ
+};
 
+export const KRUTIDEV_BRACKET_MAP: Record<string, string> = {
+    "(": "\u00BC", // ¼
+    ")": "\u00BD", // ½
+    "[": "\uFF3B", // ［
+    "]": "\uFF3D", // ］
+    "{": "\u00BF", // ¿
+    "}": "\u00C0", // À
+};
+
+export function isKrutiDevEncodedFont(fontName?: string | null): boolean {
+    if (!fontName) return false;
+    const fn = fontName.toLowerCase();
+    return fn.includes("kruti") || fn.includes("krdev");
+}
+
+/**
+ * Legacy Devanagari fonts draw ASCII digits as Devanagari numerals and ASCII letters as
+ * Devanagari glyphs. This swaps them for Unicode sans-serif look-alikes, which those fonts
+ * lack, so the browser draws real English digits/letters from a fallback font.
+ */
+export function toLegacyFontSafeLatin(text: string): string {
+    return text.replace(/[0-9A-Za-z]/g, (ch) => {
+        const code = ch.charCodeAt(0);
+        if (code <= 0x39) return String.fromCodePoint(0x1d7e2 + code - 0x30);
+        if (code <= 0x5a) return String.fromCodePoint(0x1d5a0 + code - 0x41);
+        return String.fromCodePoint(0x1d5ba + code - 0x61);
+    });
+}
+
+export function convertUnicodeToKrutiDev(unicodeText: string, fontSpec?: string | null): string {
+    if (!unicodeText) return "";
+    if (!/[\u0900-\u097F\u0A80-\u0AFF]/.test(unicodeText)) {
+        return unicodeText;
+    }
     let text = unicodeText.replace(/[\u0A80-\u0AFF]/g, (char) => {
         return String.fromCharCode(char.charCodeAt(0) - 384);
     });
+    // Must run before the glyph mapping below, whose output reuses ASCII letters and digits.
+    if (isKrutiDevEncodedFont(fontSpec)) {
+        text = toLegacyFontSafeLatin(text);
+    }
 
     const mapping: [RegExp, string][] = [
         [/क़/g, "d"], [/ख़/g, "[k"], [/ग़/g, "x"], [/ज़/g, "t"], [/ड़/g, "M+"], [/ढ/g, "<+"], [/फ़/g, "Q"], [/य़/g, ";"], [/ऱ/g, "j"], [/ऩ/g, "u"],
@@ -69,12 +122,17 @@ export function convertUnicodeToKrutiDev(unicodeText: string): string {
         [/त/g, "r"], [/थ/g, "Fk"], [/द/g, "n"], [/ध/g, "/k"], [/न/g, "u"],
         [/प/g, "i"], [/फ/g, "Q"], [/ब/g, "c"], [/भ/g, "Hk"], [/म/g, "e"],
         [/य/g, ";"], [/र/g, "j"], [/ल/g, "y"], [/व/g, "o"], [/श/g, "'k"], [/ष/g, "\"k"], [/स/g, "l"], [/ह/g, "g"], [/ळ/g, "G"],
-        [/।/g, "|"], [/\./g, "."],
+        [/।/g, "|"],
         [/०/g, "0"], [/१/g, "1"], [/२/g, "2"], [/३/g, "3"], [/४/g, "4"], [/५/g, "5"], [/६/g, "6"], [/७/g, "7"], [/८/g, "8"], [/९/g, "9"],
         [/्/g, "~"], [/़/g, ""],
     ];
 
     text = text.replace(/इ/g, "b").replace(/ई/g, "bZ");
+
+    text = text.replace(/[.,?\/=\-:;"'‘|॰\\]/g, (ch) => KRUTIDEV_PUNCTUATION_MAP[ch] ?? ch);
+    if (isKrutiDevEncodedFont(fontSpec)) {
+        text = text.replace(/[(){}\[\]]/g, (ch) => KRUTIDEV_BRACKET_MAP[ch] ?? ch);
+    }
 
     text = text.replace(/([\u0915-\u0939]्[\u0915-\u0939]्[\u0915-\u0939])ि/g, "f$1");
     text = text.replace(/([\u0915-\u0939]्[\u0915-\u0939])ि/g, "f$1");
@@ -118,7 +176,7 @@ export function convertUnicodeToKrutiDev(unicodeText: string): string {
 }
 
 
-export function isKrutiDevFont(fontName: string | undefined): boolean {
+export function isKrutiDevFont(fontName?: string | null): boolean {
     if (!fontName) return false;
     const fn = fontName.toLowerCase();
     return (
